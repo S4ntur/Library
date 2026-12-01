@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit member' if editing else 'Add member' }}{% endblock %}
+
+{% block content %}
+<h1>{{ 'Edit member' if editing else 'Add a new member' }}</h1>
+
+<div class="form-card">
+    <form method="POST" action="{{ url_for('members.edit_member', member_id=editing.member_id) if editing else url_for('members.new_member') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-row">
+            <div class="form-field {% if errors.first_name %}has-error{% endif %}">
+                <label for="first_name">First name *</label>
+                <input type="text" id="first_name" name="first_name" value="{{ form.first_name }}"
+                       maxlength="{{ limits.first_name }}" required autofocus>
+                {% if errors.first_name %}<div class="field-error">{{ errors.first_name }}</div>{% endif %}
+            </div>
+            <div class="form-field {% if errors.last_name %}has-error{% endif %}">
+                <label for="last_name">Last name *</label>
+                <input type="text" id="last_name" name="last_name" value="{{ form.last_name }}"
+                       maxlength="{{ limits.last_name }}" required>
+                {% if errors.last_name %}<div class="field-error">{{ errors.last_name }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="form-field {% if errors.email %}has-error{% endif %}">
+            <label for="email">Email *</label>
+            <input type="email" id="email" name="email" value="{{ form.email }}"
+                   maxlength="{{ limits.email }}" required>
+            {% if errors.email %}<div class="field-error">{{ errors.email }}</div>{% endif %}
+        </div>
+
+        <div class="form-field {% if errors.phone %}has-error{% endif %}">
+            <label for="phone">Phone <span class="muted">(optional)</span></label>
+            <input type="text" id="phone" name="phone" value="{{ form.phone }}"
+                   maxlength="{{ limits.phone }}">
+            {% if errors.phone %}<div class="field-error">{{ errors.phone }}</div>{% endif %}
+        </div>
+
+        {% if not editing %}
+            <p class="form-hint">New members start as <strong>Active</strong> with today's date as the join date.</p>
+        {% endif %}
+
+        <div class="form-actions">
+            <button type="submit" class="btn">{{ 'Save changes' if editing else 'Add member' }}</button>
+            <a href="{{ url_for('members.show_member', member_id=editing.member_id) if editing else url_for('members.list_members') }}" class="btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

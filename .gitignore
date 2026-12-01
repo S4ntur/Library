@@ -1,0 +1,10 @@
+.env
+*.txt
+!requirements.txt
+__pycache__/
+*.pyc
+venv/
+.venv/
+.idea/
+.vscode/
+models/

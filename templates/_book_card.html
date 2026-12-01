@@ -1,0 +1,38 @@
+{# One book card. Expects `book`; set `best_match` to show the "Best match" label. #}
+<div class="book-card">
+    {% if best_match %}<span class="best-badge">Best match</span>{% endif %}
+    {% set cover = book.cover_image_key|cover_url %}
+    {% if cover %}
+        <img class="book-cover" src="{{ cover }}" alt="Cover of {{ book.title }}" loading="lazy">
+    {% else %}
+        <div class="book-cover book-cover-placeholder">📖</div>
+    {% endif %}
+    <h2 class="book-title">{{ book.title }}</h2>
+    <div class="book-author">By {{ book.authors_list or 'Unknown' }}</div>
+    {% if book.description %}
+        <p class="book-description">{{ book.description }}</p>
+    {% endif %}
+    <div class="book-details">
+        <div><span class="detail-label">Category:</span> {{ book.category_name }}</div>
+        <div><span class="detail-label">Year:</span> {{ book.publication_year or '—' }}</div>
+        <div><span class="detail-label">ISBN:</span> {{ book.isbn or '—' }}</div>
+    </div>
+    <div class="card-footer">
+        {% if book.available_copies > 0 %}
+            <span class="status-badge status-available">Available ({{ book.available_copies }}/{{ book.total_copies }})</span>
+            {% if current_user %}
+                <a href="{{ url_for('loans.new_loan', book_id=book.book_id) }}" class="card-action">Check out</a>
+            {% endif %}
+        {% elif book.total_copies == 0 %}
+            <span class="status-badge status-neutral">No copies</span>
+        {% else %}
+            <span class="status-badge status-unavailable">Unavailable</span>
+            {% if current_user %}
+                <a href="{{ url_for('reservations.new_reservation', book_id=book.book_id) }}" class="card-action">Reserve</a>
+            {% endif %}
+        {% endif %}
+        {% if current_user %}
+            <a href="{{ url_for('books.show_book', book_id=book.book_id) }}" class="card-action">Manage</a>
+        {% endif %}
+    </div>
+</div>

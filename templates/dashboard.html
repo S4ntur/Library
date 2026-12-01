@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<h1>Dashboard</h1>
+
+<div class="stat-cards">
+    <a class="stat-card plain-link" href="{{ url_for('catalog.index') }}">
+        <div class="stat-number">{{ stats.books_n }}</div><div class="stat-label">Books ({{ stats.copies_n }} copies)</div>
+    </a>
+    <div class="stat-card"><div class="stat-number">{{ stats.available_n }}</div><div class="stat-label">Copies on the shelf</div></div>
+    <a class="stat-card plain-link" href="{{ url_for('loans.list_loans') }}">
+        <div class="stat-number">{{ stats.active_loans_n }}</div><div class="stat-label">Books on loan</div>
+    </a>
+    <a class="stat-card plain-link" href="{{ url_for('loans.list_loans', status='overdue') }}">
+        <div class="stat-number {% if stats.overdue_n > 0 %}warning-text{% endif %}">{{ stats.overdue_n }}</div>
+        <div class="stat-label">Overdue</div>
+    </a>
+    <a class="stat-card plain-link" href="{{ url_for('members.list_members') }}">
+        <div class="stat-number">{{ stats.members_n }}</div>
+        <div class="stat-label">Active members{% if stats.suspended_n %} ({{ stats.suspended_n }} suspended){% endif %}</div>
+    </a>
+    <a class="stat-card plain-link" href="{{ url_for('fines.list_fines') }}">
+        <div class="stat-number {% if stats.unpaid_n > 0 %}warning-text{% endif %}">${{ '%.2f'|format(stats.unpaid_total) }}</div>
+        <div class="stat-label">Unpaid fines ({{ stats.unpaid_n }})</div>
+    </a>
+    <a class="stat-card plain-link" href="{{ url_for('reservations.list_reservations') }}">
+        <div class="stat-number">{{ stats.waiting_n }}</div><div class="stat-label">Waiting in queues</div>
+    </a>
+</div>
+
+<h2 class="section-title">Most overdue loans</h2>
+<div class="table-container">
+    <table>
+        <thead><tr><th>Member</th><th>Book</th><th>Due</th><th>Late</th></tr></thead>
+        <tbody>
+            {% for loan in overdue_loans %}
+                <tr>
+                    <td><a class="plain-link member-name" href="{{ url_for('members.show_member', member_id=loan.member_id) }}">{{ loan.first_name }} {{ loan.last_name }}</a></td>
+                    <td>{{ loan.title }}<div class="member-contact">Copy {{ loan.inventory_code }}</div></td>
+                    <td>{{ loan.due_label }}</td>
+                    <td><span class="status-badge status-unavailable">{{ loan.days_overdue }} day{{ '' if loan.days_overdue == 1 else 's' }}</span></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="empty-cell">Nothing is overdue. 🎉</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

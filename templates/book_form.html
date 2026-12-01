@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit book' if editing else 'Add book' }}{% endblock %}
+
+{% block content %}
+<h1>{{ 'Edit book' if editing else 'Add a new book' }}</h1>
+
+<div class="form-card">
+    <form method="POST" action="{{ url_for('books.edit_book', book_id=editing.book_id) if editing else url_for('books.new_book') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-field {% if errors.title %}has-error{% endif %}">
+            <label for="title">Title *</label>
+            <input type="text" id="title" name="title" value="{{ form.title }}" maxlength="255" required autofocus>
+            {% if errors.title %}<div class="field-error">{{ errors.title }}</div>{% endif %}
+        </div>
+
+        <div class="form-field {% if errors.authors %}has-error{% endif %}">
+            <label for="authors">Authors *</label>
+            <input type="text" id="authors" name="authors" value="{{ form.authors }}" required>
+            <div class="form-hint">Write "First Last". Separate several authors with a semicolon (;).</div>
+            {% if errors.authors %}<div class="field-error">{{ errors.authors }}</div>{% endif %}
+        </div>
+
+        <div class="form-row">
+            <div class="form-field {% if errors.isbn %}has-error{% endif %}">
+                <label for="isbn">ISBN *</label>
+                <input type="text" id="isbn" name="isbn" value="{{ form.isbn }}" maxlength="17" required>
+                {% if errors.isbn %}<div class="field-error">{{ errors.isbn }}</div>{% endif %}
+            </div>
+            <div class="form-field {% if errors.publication_year %}has-error{% endif %}">
+                <label for="publication_year">Year <span class="muted">(optional)</span></label>
+                <input type="text" id="publication_year" name="publication_year" value="{{ form.publication_year }}" maxlength="4">
+                {% if errors.publication_year %}<div class="field-error">{{ errors.publication_year }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="form-field {% if errors.category_id %}has-error{% endif %}">
+            <label for="category_id">Category *</label>
+            <select id="category_id" name="category_id" class="form-select" required>
+                <option value="">Choose a category...</option>
+                {% for c in categories %}
+                    <option value="{{ c.category_id }}" {% if form.category_id|string == c.category_id|string %}selected{% endif %}>{{ c.category_name }}</option>
+                {% endfor %}
+            </select>
+            {% if errors.category_id %}<div class="field-error">{{ errors.category_id }}</div>{% endif %}
+        </div>
+
+        <div class="form-field {% if errors.description %}has-error{% endif %}">
+            <label for="description">Description <span class="muted">(optional, used by "find by describing")</span></label>
+            <textarea id="description" name="description" rows="4" maxlength="1000">{{ form.description }}</textarea>
+            {% if errors.description %}<div class="field-error">{{ errors.description }}</div>{% endif %}
+        </div>
+
+        {% if not editing %}
+            <div class="form-field {% if errors.copies %}has-error{% endif %}">
+                <label for="copies">Number of copies</label>
+                <input type="text" id="copies" name="copies" value="{{ form.copies }}" maxlength="2">
+                {% if errors.copies %}<div class="field-error">{{ errors.copies }}</div>{% endif %}
+            </div>
+            <p class="form-hint">You can upload a cover picture on the next page.</p>
+        {% endif %}
+
+        <div class="form-actions">
+            <button type="submit" class="btn">{{ 'Save changes' if editing else 'Add book' }}</button>
+            <a href="{{ url_for('books.show_book', book_id=editing.book_id) if editing else url_for('catalog.index') }}" class="btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

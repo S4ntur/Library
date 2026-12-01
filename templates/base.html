@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Library{% endblock %} - MyLibrary</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="transcribe-url" content="{{ url_for('voice.transcribe') }}">
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="{{ url_for('catalog.index') }}" class="navbar-brand">📚 MyLibrary</a>
+        <a href="{{ url_for('catalog.index') }}"
+           class="nav-link {% if request.endpoint == 'catalog.index' %}active{% endif %}">Catalog</a>
+        {% if current_user %}
+            <a href="{{ url_for('dashboard.home') }}"
+               class="nav-link {% if request.endpoint == 'dashboard.home' %}active{% endif %}">Dashboard</a>
+            <a href="{{ url_for('loans.list_loans') }}"
+               class="nav-link {% if request.endpoint and request.endpoint.startswith('loans.') %}active{% endif %}">Loans</a>
+            <a href="{{ url_for('reservations.list_reservations') }}"
+               class="nav-link {% if request.endpoint and request.endpoint.startswith('reservations.') %}active{% endif %}">Reservations</a>
+            <a href="{{ url_for('fines.list_fines') }}"
+               class="nav-link {% if request.endpoint and request.endpoint.startswith('fines.') %}active{% endif %}">Fines</a>
+            <a href="{{ url_for('members.list_members') }}"
+               class="nav-link {% if request.endpoint and request.endpoint.startswith('members.') %}active{% endif %}">Members</a>
+            <a href="{{ url_for('books.new_book') }}"
+               class="nav-link {% if request.endpoint == 'books.new_book' %}active{% endif %}">Add book</a>
+            <a href="{{ url_for('staff.list_staff') }}"
+               class="nav-link {% if request.endpoint and request.endpoint.startswith('staff.') %}active{% endif %}">Staff</a>
+        {% endif %}
+
+        <div class="nav-right">
+            {% if current_user %}
+                <span class="nav-user">👤 {{ current_user }}</span>
+                <form method="POST" action="{{ url_for('auth.logout') }}" class="inline-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="link-button">Log out</button>
+                </form>
+            {% else %}
+                <a href="{{ url_for('auth.login') }}" class="nav-link {% if request.endpoint == 'auth.login' %}active{% endif %}">Log in</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<h1>Create a staff account</h1>
+
+{% for error in errors %}
+    <div class="flash flash-error">{{ error }}</div>
+{% endfor %}
+
+<div class="form-card">
+    <form method="POST" action="{{ url_for('auth.register') }}" id="auth-form" data-transcribe-url="{{ url_for('voice.transcribe') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        {% include "_voice_controls.html" %}
+
+        <div class="form-field">
+            <label for="login">Login</label>
+            <div class="voice-row">
+                <input type="text" id="login" name="login" autocomplete="username" required autofocus>
+                <button type="button" class="btn-outline mic-btn" data-target="login">🎤 Speak</button>
+            </div>
+        </div>
+
+        <div class="form-field">
+            <label for="password">Password</label>
+            <div class="voice-row">
+                <input type="password" id="password" name="password" autocomplete="new-password" required>
+                <button type="button" class="btn-outline mic-btn" data-target="password">🎤 Speak</button>
+            </div>
+        </div>
+
+        <div class="form-field">
+            <label for="password2">Password again</label>
+            <div class="voice-row">
+                <input type="password" id="password2" name="password2" autocomplete="new-password" required>
+                <button type="button" class="btn-outline mic-btn" data-target="password2">🎤 Speak</button>
+            </div>
+        </div>
+
+        <label class="check-row">
+            <input type="checkbox" id="show-secret"> Show what was heard
+        </label>
+
+        <div id="voice-status" class="voice-status" aria-live="polite"></div>
+
+        <div class="form-actions">
+            <button type="button" class="btn" id="voice-flow" data-steps="login,password,password2" data-submit="0" hidden>
+                🎤 Fill in by voice
+            </button>
+            <button type="submit" class="btn-outline">Create account</button>
+        </div>
+
+        <p class="form-hint">
+            Tips: use a password of three or four ordinary words (at least {{ min_password_len }} letters),
+            and avoid numbers, because speech recognition may write "7" or "seven".
+            Say the same words both times. Capital letters and spaces are ignored.
+        </p>
+        <p class="form-hint">
+            Anyone who overhears or records the password can use it, so say it where nobody can hear you.
+        </p>
+    </form>
+
+    <p class="form-hint">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+</div>
+
+<script src="{{ url_for('static', filename='voice_core.js') }}"></script>
+<script src="{{ url_for('static', filename='voice.js') }}"></script>
+{% endblock %}

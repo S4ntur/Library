@@ -1,0 +1,18 @@
+{# Expects: page, pages, query_args, and `endpoint` (set by the including page) #}
+{% if pages > 1 %}
+<div class="pagination">
+    {% if page > 1 %}
+        <a class="btn-outline" href="{{ url_for(endpoint, page=page - 1, **query_args) }}">&larr; Previous</a>
+    {% else %}
+        <span class="btn-outline disabled">&larr; Previous</span>
+    {% endif %}
+
+    <span class="page-info">Page {{ page }} of {{ pages }}</span>
+
+    {% if page < pages %}
+        <a class="btn-outline" href="{{ url_for(endpoint, page=page + 1, **query_args) }}">Next &rarr;</a>
+    {% else %}
+        <span class="btn-outline disabled">Next &rarr;</span>
+    {% endif %}
+</div>
+{% endif %}

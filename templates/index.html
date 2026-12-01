@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Catalog{% endblock %}
+
+{% block content %}
+<h1>Book Catalog</h1>
+
+{% include "_describe_panel.html" %}
+
+<div class="toolbar">
+    <form method="GET" action="{{ url_for('catalog.index') }}">
+        <div class="search-box">
+            <input type="text" name="q" placeholder="Search title or author..." value="{{ search_query }}">
+        </div>
+        <div class="filter-group">
+            <select name="category">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if cat == category_filter %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+            <select name="availability">
+                <option value="">Any Availability</option>
+                <option value="available" {% if availability_filter == 'available' %}selected{% endif %}>Available Now</option>
+                <option value="unavailable" {% if availability_filter == 'unavailable' %}selected{% endif %}>Checked Out</option>
+            </select>
+            <select name="sort">
+                <option value="title_asc" {% if sort_by == 'title_asc' %}selected{% endif %}>Title (A-Z)</option>
+                <option value="title_desc" {% if sort_by == 'title_desc' %}selected{% endif %}>Title (Z-A)</option>
+                <option value="year_desc" {% if sort_by == 'year_desc' %}selected{% endif %}>Newest First</option>
+                <option value="year_asc" {% if sort_by == 'year_asc' %}selected{% endif %}>Oldest First</option>
+            </select>
+        </div>
+        <button type="submit" class="btn">Apply</button>
+        {% if has_filters %}
+            <a href="{{ url_for('catalog.index') }}" class="btn-outline">Clear All</a>
+        {% endif %}
+    </form>
+</div>
+
+<p class="result-count">{{ total_books }} book{{ '' if total_books == 1 else 's' }} found</p>
+
+<div class="catalog-grid">
+    {% for book in books %}
+        {% include "_book_card.html" %}
+    {% else %}
+        <div class="no-results">
+            <h2>No books found.</h2>
+            <p>Try adjusting your search or filters.</p>
+        </div>
+    {% endfor %}
+</div>
+
+{% set endpoint = 'catalog.index' %}
+{% include "_pagination.html" %}
+
+<script src="{{ url_for('static', filename='voice_core.js') }}"></script>
+<script src="{{ url_for('static', filename='voice_search.js') }}"></script>
+{% endblock %}

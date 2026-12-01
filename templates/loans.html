@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Loans{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Loans</h1>
+    <a href="{{ url_for('loans.new_loan') }}" class="btn">+ Check out a book</a>
+</div>
+
+<div class="tabs">
+    {% for key, label, count in tabs %}
+        <a class="tab {% if key == status %}active{% endif %}"
+           href="{{ url_for('loans.list_loans', status=key, **q_arg) }}">
+            {{ label }}{% if count is not none %} <span class="tab-count {% if key == 'overdue' and count > 0 %}tab-count-alert{% endif %}">{{ count }}</span>{% endif %}
+        </a>
+    {% endfor %}
+</div>
+
+<div class="toolbar">
+    <form method="GET" action="{{ url_for('loans.list_loans') }}">
+        <input type="hidden" name="status" value="{{ status }}">
+        <input type="text" name="q" placeholder="Search by book, member, or copy code..." value="{{ search_query }}">
+        <button type="submit" class="btn">Search</button>
+        {% if search_query %}
+            <a href="{{ url_for('loans.list_loans', status=status) }}" class="btn-outline">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<p class="result-count">{{ total_loans }} loan{{ '' if total_loans == 1 else 's' }} found</p>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Book</th>
+                <th>Member</th>
+                <th>Loaned</th>
+                <th>Due</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for loan in loans %}
+                <tr>
+                    <td>
+                        <div class="member-name">{{ loan.title }}</div>
+                        <div class="member-contact">Copy {{ loan.inventory_code }}</div>
+                    </td>
+                    <td>{{ loan.first_name }} {{ loan.last_name }}</td>
+                    <td>{{ loan.loan_label }}</td>
+                    <td>{{ loan.due_label }}</td>
+                    <td>
+                        {% if loan.is_returned %}
+                            <span class="status-badge status-neutral">Returned</span>
+                            <div class="member-contact">{{ loan.return_label }}</div>
+                        {% elif loan.days_overdue > 0 %}
+                            <span class="status-badge status-unavailable">Overdue {{ loan.days_overdue }} day{{ '' if loan.days_overdue == 1 else 's' }}</span>
+                        {% else %}
+                            <span class="status-badge status-available">On loan</span>
+                        {% endif %}
+                    </td>
+                    <td class="action-cell">
+                        {% if not loan.is_returned %}
+                            <form method="POST" action="{{ url_for('loans.renew_loan', loan_id=loan.loan_id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="next" value="{{ request.full_path }}">
+                                <button type="submit" class="btn-outline btn-small-outline">Renew</button>
+                            </form>
+                            <form method="POST" class="js-return-form" data-title="{{ loan.title }}"
+                                  action="{{ url_for('loans.return_loan', loan_id=loan.loan_id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-small">Return</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="6" class="empty-cell">No loans match this view.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% set endpoint = 'loans.list_loans' %}
+{% include "_pagination.html" %}
+
+<script>
+    // Ask for confirmation before marking a book as returned
+    document.querySelectorAll('.js-return-form').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (!confirm('Mark "' + form.dataset.title + '" as returned?')) {
+                event.preventDefault();
+            }
+        });
+    });
+</script>
+{% endblock %}

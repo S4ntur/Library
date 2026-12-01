@@ -1,0 +1,19 @@
+{# Pay / Waive buttons for one fine. Only unpaid fines get buttons.
+   Import with:  {% from "_macros.html" import fine_buttons with context %} #}
+{% macro fine_buttons(fine, next_url) %}
+    {% if fine.status == 'unpaid' %}
+        <div class="inline-actions">
+            <form method="POST" action="{{ url_for('fines.pay_fine', fine_id=fine.fine_id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ next_url }}">
+                <button type="submit" class="btn btn-small">Mark paid</button>
+            </form>
+            <form method="POST" action="{{ url_for('fines.waive_fine', fine_id=fine.fine_id) }}" class="inline-form"
+                  data-confirm="Waive this fine? The member will not have to pay it.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ next_url }}">
+                <button type="submit" class="btn-outline btn-small-outline">Waive</button>
+            </form>
+        </div>
+    {% endif %}
+{% endmacro %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Find a book{% endblock %}
+
+{% block content %}
+<h1>Find a book by description</h1>
+
+{% include "_describe_panel.html" %}
+
+{% if searched %}
+    {% if results %}
+        <p class="result-count">Closest matches for &ldquo;{{ description }}&rdquo;</p>
+        <div class="catalog-grid">
+            {% for book in results %}
+                {% set best_match = loop.first %}
+                {% include "_book_card.html" %}
+            {% endfor %}
+        </div>
+        {% if method == 'keywords' %}
+            <p class="form-hint">Matched by keywords only (the meaning-based search model may still be loading: the first start downloads it, which can take a few minutes; check the terminal). Describing the plot or the topic with the words
+            the book itself would use works best.</p>
+        {% endif %}
+    {% else %}
+        <div class="no-results">
+            <h2>No matching books.</h2>
+            <p>Try describing the plot, the topic, or the main character with different words.</p>
+        </div>
+    {% endif %}
+{% else %}
+    <p class="form-hint">Say or type what you remember: the plot, the topic, a character, the setting.
+    You don't need the title.</p>
+{% endif %}
+
+<script src="{{ url_for('static', filename='voice_core.js') }}"></script>
+<script src="{{ url_for('static', filename='voice_search.js') }}"></script>
+{% endblock %}

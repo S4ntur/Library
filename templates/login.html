@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+<h1>Log in</h1>
+
+{% if error %}
+    <div class="flash flash-error">{{ error }}</div>
+{% endif %}
+
+<div class="form-card">
+    <form method="POST" action="{{ url_for('auth.login') }}" id="auth-form" data-transcribe-url="{{ url_for('voice.transcribe') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+        {% include "_voice_controls.html" %}
+
+        <div class="form-field">
+            <label for="login">Login</label>
+            <div class="voice-row">
+                <input type="text" id="login" name="login" autocomplete="username" required>
+                <button type="button" class="btn-outline mic-btn" data-target="login">🎤 Speak</button>
+            </div>
+        </div>
+
+        <div class="form-field">
+            <label for="password">Password</label>
+            <div class="voice-row">
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
+                <button type="button" class="btn-outline mic-btn" data-target="password">🎤 Speak</button>
+            </div>
+        </div>
+
+        <label class="check-row">
+            <input type="checkbox" id="show-secret"> Show what was heard
+        </label>
+
+        <div id="voice-status" class="voice-status" aria-live="polite"></div>
+
+        <div class="form-actions">
+            <button type="button" class="btn" id="voice-flow" data-steps="login,password" data-submit="1" hidden>
+                🎤 Log in by voice
+            </button>
+            <button type="submit" class="btn-outline">Log in</button>
+        </div>
+        <p class="form-hint">
+            Press <strong>Log in by voice</strong>, say your login, then your password.
+            Capital letters and spaces don't matter.
+        </p>
+    </form>
+
+    {% if can_register %}
+        <p class="form-hint">No account yet? <a href="{{ url_for('auth.register') }}">Register</a></p>
+    {% endif %}
+</div>
+
+<script src="{{ url_for('static', filename='voice_core.js') }}"></script>
+<script src="{{ url_for('static', filename='voice.js') }}"></script>
+{% endblock %}

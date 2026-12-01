@@ -1,0 +1,23 @@
+<div class="describe-panel">
+    <form method="GET" action="{{ url_for('find.find_books') }}" id="describe-form">
+        <div class="describe-title">🎤 Find a book by describing it</div>
+        <div class="describe-row">
+            <input type="text" id="describe-input" name="q" maxlength="400" autocomplete="off"
+                   value="{{ description or '' }}"
+                   placeholder="e.g. a boy finds out he is a wizard and goes to a school of magic">
+            <button type="button" class="btn" id="describe-mic" hidden>🎤 Speak</button>
+            <button type="submit" class="btn-outline">Find</button>
+        </div>
+        <div class="describe-extra">
+            <label for="describe-lang">Language</label>
+            <select id="describe-lang">
+                <option value="en">English</option>
+                <option value="ru">Русский</option>
+            </select>
+            <span id="describe-status" class="voice-status" aria-live="polite"></span>
+        </div>
+        <p id="describe-unsupported" class="field-error" hidden>
+            Voice isn't available in this browser. Type the description instead.
+        </p>
+    </form>
+</div>

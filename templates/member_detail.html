@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% from "_macros.html" import fine_buttons with context %}
+
+{% block title %}{{ member.first_name }} {{ member.last_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{{ member.first_name }} {{ member.last_name }}</h1>
+        <div class="member-contact">
+            {{ member.email }}{% if member.phone %} | {{ member.phone }}{% endif %} | Joined {{ member.joined_label }}
+        </div>
+    </div>
+    <div class="inline-actions">
+        {% if member.status == 'active' %}
+            <span class="status-badge status-available">Active</span>
+        {% elif member.status == 'suspended' %}
+            <span class="status-badge status-unavailable">Suspended</span>
+        {% else %}
+            <span class="status-badge status-neutral">{{ member.status|capitalize }}</span>
+        {% endif %}
+        <a href="{{ url_for('members.edit_member', member_id=member.member_id) }}" class="btn-outline">Edit</a>
+    </div>
+</div>
+
+<div class="action-bar">
+    {% if member.status == 'active' %}
+        <a href="{{ url_for('loans.new_loan', member_id=member.member_id) }}" class="btn">Check out a book</a>
+        <form method="POST" action="{{ url_for('members.suspend_member', member_id=member.member_id) }}" class="inline-form"
+              data-confirm="Suspend this member? They will not be able to borrow books until reactivated.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn-outline">Suspend</button>
+        </form>
+    {% else %}
+        <form method="POST" action="{{ url_for('members.reactivate_member', member_id=member.member_id) }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn">Reactivate</button>
+        </form>
+    {% endif %}
+
+    {% if can_delete %}
+        <form method="POST" action="{{ url_for('members.delete_member', member_id=member.member_id) }}" class="inline-form"
+              data-confirm="Delete this member permanently? This cannot be undone.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn-danger">Delete</button>
+        </form>
+    {% endif %}
+</div>
+
+<div class="stat-cards">
+    <div class="stat-card"><div class="stat-number">{{ active_count }}</div><div class="stat-label">Books on loan</div></div>
+    <div class="stat-card">
+        <div class="stat-number {% if unpaid_total > 0 %}warning-text{% endif %}">${{ '%.2f'|format(unpaid_total) }}</div>
+        <div class="stat-label">Unpaid fines</div>
+    </div>
+    <div class="stat-card"><div class="stat-number">{{ loans|length }}</div><div class="stat-label">Loans shown</div></div>
+</div>
+
+<h2 class="section-title">Loans</h2>
+<div class="table-container">
+    <table>
+        <thead>
+            <tr><th>Book</th><th>Loaned</th><th>Due</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for loan in loans %}
+                <tr>
+                    <td>
+                        <div class="member-name">{{ loan.title }}</div>
+                        <div class="member-contact">Copy {{ loan.inventory_code }}</div>
+                    </td>
+                    <td>{{ loan.loan_label }}</td>
+                    <td>{{ loan.due_label }}</td>
+                    <td>
+                        {% if loan.is_returned %}
+                            <span class="status-badge status-neutral">Returned</span>
+                            <div class="member-contact">{{ loan.return_label }}</div>
+                        {% elif loan.days_overdue > 0 %}
+                            <span class="status-badge status-unavailable">Overdue {{ loan.days_overdue }} day{{ '' if loan.days_overdue == 1 else 's' }}</span>
+                        {% else %}
+                            <span class="status-badge status-available">On loan</span>
+                        {% endif %}
+                    </td>
+                    <td class="action-cell">
+                        {% if not loan.is_returned %}
+                            <form method="POST" action="{{ url_for('loans.renew_loan', loan_id=loan.loan_id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="next" value="{{ current_url }}">
+                                <button type="submit" class="btn-outline btn-small-outline">Renew</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('loans.return_loan', loan_id=loan.loan_id) }}" class="inline-form"
+                                  data-confirm="Mark this book as returned?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="next" value="{{ current_url }}">
+                                <button type="submit" class="btn btn-small">Return</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="empty-cell">This member has not borrowed anything yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="page-header section-gap">
+    <h2 class="section-title">Reservations</h2>
+    <a href="{{ url_for('reservations.new_reservation', member_id=member.member_id) }}" class="btn btn-small">Reserve a book</a>
+</div>
+<div class="table-container">
+    <table>
+        <thead><tr><th>Book</th><th>Reserved</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            {% for r in reservations %}
+                <tr>
+                    <td>{{ r.title }}</td>
+                    <td>{{ r.date_label }}</td>
+                    <td>
+                        {% if r.status == 'pending' %}<span class="status-badge status-unavailable">Waiting</span>
+                        {% elif r.status == 'fulfilled' %}<span class="status-badge status-available">Fulfilled</span>
+                        {% else %}<span class="status-badge status-neutral">{{ r.status|capitalize }}</span>{% endif %}
+                    </td>
+                    <td class="action-cell">
+                        {% if r.status == 'pending' %}
+                            <form method="POST" action="{{ url_for('reservations.cancel_reservation', reservation_id=r.reservation_id) }}" class="inline-form"
+                                  data-confirm="Cancel this reservation?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="next" value="{{ current_url }}">
+                                <button type="submit" class="btn-outline btn-small-outline">Cancel</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="empty-cell">No reservations.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="page-header section-gap">
+    <h2 class="section-title">Fines</h2>
+    {% if unpaid_total > 0 %}
+        <form method="POST" action="{{ url_for('members.pay_all_fines', member_id=member.member_id) }}" class="inline-form"
+              data-confirm="Mark all unpaid fines for this member as paid?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-small">Pay all unpaid fines</button>
+        </form>
+    {% endif %}
+</div>
+<div class="table-container">
+    <table>
+        <thead>
+            <tr><th>Book</th><th>Amount</th><th>Issued</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for fine in fines %}
+                <tr>
+                    <td>{{ fine.title }}</td>
+                    <td><strong>${{ '%.2f'|format(fine.amount) }}</strong></td>
+                    <td>{{ fine.issued_label }}</td>
+                    <td>
+                        {% if fine.status == 'unpaid' %}
+                            <span class="status-badge status-unavailable">Unpaid</span>
+                        {% elif fine.status == 'paid' %}
+                            <span class="status-badge status-available">Paid</span>
+                            <div class="member-contact">{{ fine.paid_label or '' }}</div>
+                        {% else %}
+                            <span class="status-badge status-neutral">{{ fine.status|capitalize }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="action-cell">{{ fine_buttons(fine, current_url) }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="empty-cell">No fines.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<p class="form-hint"><a href="{{ url_for('members.list_members') }}">&larr; Back to all members</a></p>
+{% endblock %}

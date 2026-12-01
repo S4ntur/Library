@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Check out a book{% endblock %}
+
+{% block content %}
+<h1>Check out a book</h1>
+
+{% for error in errors %}
+    <div class="flash flash-error">{{ error }}</div>
+{% endfor %}
+
+<div class="form-card">
+    <form method="POST" action="{{ url_for('loans.new_loan') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-field">
+            <label for="member_id">Member *</label>
+            <select id="member_id" name="member_id" class="form-select" required>
+                <option value="">Choose a member...</option>
+                {% for m in member_options %}
+                    <option value="{{ m.member_id }}" {% if m.member_id == selected.member_id %}selected{% endif %}>
+                        {{ m.last_name }}, {{ m.first_name }} ({{ m.email }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-field">
+            <label for="book_id">Book *</label>
+            <select id="book_id" name="book_id" class="form-select" required>
+                <option value="">Choose a book...</option>
+                {% for b in book_options %}
+                    <option value="{{ b.book_id }}" {% if b.book_id == selected.book_id %}selected{% endif %}>
+                        {{ b.title }}{% if b.authors_list %} - {{ b.authors_list }}{% endif %} ({{ b.available_copies }} available{% if b.held_copies %}, {{ b.held_copies }} held for the queue{% endif %})
+                    </option>
+                {% endfor %}
+            </select>
+            {% if not book_options %}
+                <div class="field-error">No books are available right now.</div>
+            {% endif %}
+        </div>
+
+        <p class="form-hint">
+            Loans last <strong>{{ loan_days }} days</strong>. A member can hold up to
+            <strong>{{ max_loans }}</strong> books at once. Only active members are listed.
+        </p>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Check out</button>
+            <a href="{{ url_for('loans.list_loans') }}" class="btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

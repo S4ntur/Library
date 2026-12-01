@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Reserve a book{% endblock %}
+
+{% block content %}
+<h1>Reserve a book</h1>
+
+{% for error in errors %}
+    <div class="flash flash-error">{{ error }}</div>
+{% endfor %}
+
+<div class="form-card">
+    <form method="POST" action="{{ url_for('reservations.new_reservation') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-field">
+            <label for="member_id">Member *</label>
+            <select id="member_id" name="member_id" class="form-select" required>
+                <option value="">Choose a member...</option>
+                {% for m in member_options %}
+                    <option value="{{ m.member_id }}" {% if m.member_id == selected.member_id %}selected{% endif %}>
+                        {{ m.last_name }}, {{ m.first_name }} ({{ m.email }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-field">
+            <label for="book_id">Book *</label>
+            <select id="book_id" name="book_id" class="form-select" required>
+                <option value="">Choose a book...</option>
+                {% for b in book_options %}
+                    <option value="{{ b.book_id }}" {% if b.book_id == selected.book_id %}selected{% endif %}>{{ b.title }}</option>
+                {% endfor %}
+            </select>
+            {% if not book_options %}
+                <div class="field-error">Every book has a free copy right now, so nothing needs to be reserved.</div>
+            {% endif %}
+        </div>
+
+        <p class="form-hint">Only books with no free copy are listed. When one is returned, it is held for the first person in the queue.</p>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Reserve</button>
+            <a href="{{ url_for('reservations.list_reservations') }}" class="btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Reservations{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Reservations</h1>
+    <a href="{{ url_for('reservations.new_reservation') }}" class="btn">+ Reserve a book</a>
+</div>
+
+<div class="tabs">
+    {% for key, label, count in tabs %}
+        <a class="tab {% if key == status %}active{% endif %}" href="{{ url_for('reservations.list_reservations', status=key) }}">
+            {{ label }}{% if count is not none %} <span class="tab-count">{{ count }}</span>{% endif %}
+        </a>
+    {% endfor %}
+</div>
+
+<p class="result-count">{{ total }} reservation{{ '' if total == 1 else 's' }}. The oldest reservation is first in the queue.</p>
+
+<div class="table-container">
+    <table>
+        <thead><tr><th>Book</th><th>Member</th><th>Reserved</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            {% for r in reservations %}
+                <tr>
+                    <td>{{ r.title }}</td>
+                    <td><a class="plain-link member-name" href="{{ url_for('members.show_member', member_id=r.member_id) }}">{{ r.first_name }} {{ r.last_name }}</a></td>
+                    <td>{{ r.date_label }}</td>
+                    <td>
+                        {% if r.status == 'pending' %}
+                            <span class="status-badge status-unavailable">Place {{ r.queue_position }} in queue</span>
+                            {% if r.held_copies >= r.queue_position %}
+                                <div class="member-contact">A copy is held for them: check it out!</div>
+                            {% endif %}
+                        {% elif r.status == 'fulfilled' %}
+                            <span class="status-badge status-available">Fulfilled</span>
+                        {% else %}
+                            <span class="status-badge status-neutral">{{ r.status|capitalize }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="action-cell">
+                        {% if r.status == 'pending' %}
+                            <form method="POST" action="{{ url_for('reservations.cancel_reservation', reservation_id=r.reservation_id) }}" class="inline-form"
+                                  data-confirm="Cancel this reservation?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn-outline btn-small-outline">Cancel</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="empty-cell">No reservations in this view.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% set endpoint = 'reservations.list_reservations' %}
+{% include "_pagination.html" %}
+{% endblock %}

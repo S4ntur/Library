@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Members{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Members Directory</h1>
+    <a href="{{ url_for('members.new_member') }}" class="btn">+ Add member</a>
+</div>
+
+<div class="toolbar">
+    <form method="GET" action="{{ url_for('members.list_members') }}">
+        <input type="text" name="q" placeholder="Search by name or email..." value="{{ search_query }}">
+        <select name="status">
+            <option value="">All Statuses</option>
+            {% for s in statuses %}
+                <option value="{{ s }}" {% if s == status_filter %}selected{% endif %}>{{ s|capitalize }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn">Search</button>
+        {% if search_query or status_filter %}
+            <a href="{{ url_for('members.list_members') }}" class="btn-outline">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<p class="result-count">{{ total_members }} member{{ '' if total_members == 1 else 's' }} found</p>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Member Name</th>
+                <th>Status</th>
+                <th>Joined Date</th>
+                <th>Active Loans</th>
+                <th>Unpaid Fines</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for member in members %}
+                <tr>
+                    <td>
+                        <div class="member-name">
+                            <a class="plain-link" href="{{ url_for('members.show_member', member_id=member.member_id) }}">{{ member.first_name }} {{ member.last_name }}</a>
+                        </div>
+                        <div class="member-contact">
+                            {{ member.email or 'No email' }}{% if member.phone %} | {{ member.phone }}{% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        {% if member.status == 'active' %}
+                            <span class="status-badge status-available">Active</span>
+                        {% elif member.status == 'suspended' %}
+                            <span class="status-badge status-unavailable">Suspended</span>
+                        {% else %}
+                            <span class="status-badge status-neutral">{{ (member.status or 'Unknown')|capitalize }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ member.joined_date or '—' }}</td>
+                    <td>
+                        {% if member.active_loans > 0 %}
+                            <strong>{{ member.active_loans }}</strong> book{{ '' if member.active_loans == 1 else 's' }}
+                        {% else %}
+                            <span class="muted">None</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if member.unpaid_fines > 0 %}
+                            <span class="warning-text">${{ '%.2f'|format(member.unpaid_fines) }}</span>
+                        {% else %}
+                            <span class="muted">$0.00</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="5" class="empty-cell">No members found matching your search.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% set endpoint = 'members.list_members' %}
+{% include "_pagination.html" %}
+{% endblock %}

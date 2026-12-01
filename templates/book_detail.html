@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}{{ book.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{{ book.title }}</h1>
+        <div class="member-contact">By {{ book.authors_list or 'Unknown' }} | {{ book.category_name }} | {{ book.publication_year or 'year unknown' }} | ISBN {{ book.isbn or '—' }}</div>
+    </div>
+    <div class="inline-actions">
+        <a href="{{ url_for('books.edit_book', book_id=book.book_id) }}" class="btn-outline">Edit</a>
+        {% if can_delete %}
+            <form method="POST" action="{{ url_for('books.delete_book', book_id=book.book_id) }}" class="inline-form"
+                  data-confirm="Delete this book and all its copies permanently?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-danger">Delete</button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="form-card">
+    {% set cover = book.cover_image_key|cover_url %}
+    {% if cover %}<img class="book-cover" src="{{ cover }}" alt="Cover of {{ book.title }}" style="max-width:160px">{% endif %}
+    {% if book.description %}<p>{{ book.description }}</p>{% endif %}
+
+    {% if can_upload %}
+        <form method="POST" action="{{ url_for('books.upload_cover', book_id=book.book_id) }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-field">
+                <label for="cover">Cover picture (JPEG, PNG or WebP, up to 1 MB)</label>
+                <input type="file" id="cover" name="cover" accept="image/jpeg,image/png,image/webp">
+            </div>
+            <button type="submit" class="btn btn-small">Upload cover</button>
+        </form>
+    {% else %}
+        <p class="form-hint">Cover upload is off: add SUPABASE_URL and SUPABASE_SERVICE_KEY to .env.</p>
+    {% endif %}
+</div>
+
+<div class="page-header section-gap">
+    <h2 class="section-title">Copies ({{ copies|length }})</h2>
+    <form method="POST" action="{{ url_for('books.add_book_copies', book_id=book.book_id) }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="number" name="count" value="1" min="1" max="20" style="width:4rem">
+        <button type="submit" class="btn btn-small">Add copies</button>
+    </form>
+</div>
+<div class="table-container">
+    <table>
+        <thead><tr><th>Code</th><th>Shelf</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            {% for c in copies %}
+                <tr>
+                    <td>{{ c.inventory_code }}</td>
+                    <td>{{ c.location_shelf or '—' }}</td>
+                    <td>
+                        {% if c.status == 'available' %}<span class="status-badge status-available">Available</span>
+                        {% else %}<span class="status-badge status-unavailable">{{ c.status|capitalize }}</span>{% endif %}
+                    </td>
+                    <td class="action-cell">
+                        <div class="inline-actions">
+                            {% if c.status in ('available', 'lost') %}
+                                <form method="POST" action="{{ url_for('books.set_copy_status', copy_id=c.copy_id) }}" class="inline-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="status" value="{{ 'lost' if c.status == 'available' else 'available' }}">
+                                    <button type="submit" class="btn-outline btn-small-outline">{{ 'Mark lost' if c.status == 'available' else 'Found it' }}</button>
+                                </form>
+                            {% endif %}
+                            {% if c.loans_n == 0 and c.status != 'loaned' %}
+                                <form method="POST" action="{{ url_for('books.delete_copy', copy_id=c.copy_id) }}" class="inline-form"
+                                      data-confirm="Delete this copy?">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn-danger btn-small">Delete</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="empty-cell">This book has no copies yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
